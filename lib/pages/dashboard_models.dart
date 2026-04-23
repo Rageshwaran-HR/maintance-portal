@@ -17,13 +17,15 @@ extension PriorityLevelX on PriorityLevel {
   Color get color {
     switch (this) {
       case PriorityLevel.high:
-        return Colors.red.shade600;
+        return const Color(0xFFD64545);
       case PriorityLevel.medium:
-        return Colors.amber.shade700;
+        return const Color(0xFFCC8A16);
       case PriorityLevel.low:
-        return Colors.green.shade600;
+        return const Color(0xFF1F8E58);
     }
   }
+
+  Color get softBackground => color.withValues(alpha: 0.12);
 }
 
 class HistoryEvent {
@@ -31,11 +33,13 @@ class HistoryEvent {
     required this.timestamp,
     required this.title,
     required this.description,
+    this.actor,
   });
 
   final DateTime timestamp;
   final String title;
   final String description;
+  final String? actor;
 }
 
 class NotificationItem {
@@ -49,6 +53,8 @@ class NotificationItem {
     required this.history,
     required this.icon,
     required this.isOpen,
+    required this.site,
+    this.assignedTo,
   });
 
   final String id;
@@ -60,6 +66,8 @@ class NotificationItem {
   final List<HistoryEvent> history;
   final IconData icon;
   final bool isOpen;
+  final String site;
+  final String? assignedTo;
 }
 
 class WorkOrderItem {
@@ -73,6 +81,9 @@ class WorkOrderItem {
     required this.history,
     required this.icon,
     required this.isOpen,
+    required this.site,
+    required this.requester,
+    this.dueDate,
   });
 
   final String id;
@@ -84,4 +95,7 @@ class WorkOrderItem {
   final List<HistoryEvent> history;
   final IconData icon;
   final bool isOpen;
+  final String site;
+  final String requester;
+  final DateTime? dueDate;
 }

@@ -10,7 +10,7 @@ class WorkOrderDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: const Color(0xFFF3F6FB),
       appBar: AppBar(
         title: Text('Work Order ${workOrder.id}'),
         backgroundColor: Colors.transparent,
@@ -18,7 +18,7 @@ class WorkOrderDetailPage extends StatelessWidget {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontalPadding = constraints.maxWidth > 640 ? 32.0 : 16.0;
+          final horizontalPadding = constraints.maxWidth > 640 ? 28.0 : 16.0;
           return ListView(
             padding: EdgeInsets.fromLTRB(horizontalPadding, 4, horizontalPadding, 20),
             children: [
@@ -31,14 +31,18 @@ class WorkOrderDetailPage extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFFFFFF), Color(0xFFF8FCFA)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.10),
-                          blurRadius: 16,
-                          spreadRadius: -5,
-                          offset: const Offset(0, 10),
+                          color: const Color(0xFF2F6F57).withValues(alpha: 0.12),
+                          blurRadius: 24,
+                          spreadRadius: -8,
+                          offset: const Offset(0, 16),
                         ),
                       ],
                     ),
@@ -47,29 +51,42 @@ class WorkOrderDetailPage extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(workOrder.icon, color: Colors.blueGrey.shade700),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF7EF),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(workOrder.icon, color: const Color(0xFF2D6A4F)),
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 workOrder.title,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                               ),
                             ),
                             _PriorityChip(priority: workOrder.priority),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        Text(workOrder.summary),
+                        const SizedBox(height: 12),
+                        Text(
+                          workOrder.summary,
+                          style: TextStyle(color: Colors.grey.shade700, height: 1.35),
+                        ),
                         const SizedBox(height: 14),
-                        _DetailMetaRow(label: 'Status', value: workOrder.status),
-                        _DetailMetaRow(label: 'ID', value: workOrder.id),
-                        _DetailMetaRow(
-                          label: 'Created',
-                          value:
-                              '${workOrder.createdAt.year}-${workOrder.createdAt.month.toString().padLeft(2, '0')}-${workOrder.createdAt.day.toString().padLeft(2, '0')}',
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            _MetaPill(label: 'ID', value: workOrder.id),
+                            _MetaPill(label: 'Site', value: workOrder.site),
+                            _MetaPill(label: 'Status', value: workOrder.status),
+                            _MetaPill(label: 'Created', value: _formatDate(workOrder.createdAt)),
+                            _MetaPill(label: 'Requester', value: workOrder.requester),
+                            if (workOrder.dueDate != null)
+                              _MetaPill(label: 'Due', value: _formatDate(workOrder.dueDate!)),
+                          ],
                         ),
                       ],
                     ),
@@ -84,6 +101,9 @@ class WorkOrderDetailPage extends StatelessWidget {
       ),
     );
   }
+
+  String _formatDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }
 
 class _HistoryPanel extends StatelessWidget {
@@ -97,29 +117,23 @@ class _HistoryPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 14,
-            spreadRadius: -5,
-            offset: const Offset(0, 8),
+            blurRadius: 16,
+            spreadRadius: -8,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'History',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
+          const Text('Execution History', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 12),
           ...events.asMap().entries.map(
-            (entry) => _HistoryTimelineItem(
-              isLast: entry.key == events.length - 1,
-              event: entry.value,
-            ),
+            (entry) => _TimelineItem(event: entry.value, isLast: entry.key == events.length - 1),
           ),
         ],
       ),
@@ -127,8 +141,8 @@ class _HistoryPanel extends StatelessWidget {
   }
 }
 
-class _HistoryTimelineItem extends StatelessWidget {
-  const _HistoryTimelineItem({required this.event, required this.isLast});
+class _TimelineItem extends StatelessWidget {
+  const _TimelineItem({required this.event, required this.isLast});
 
   final HistoryEvent event;
   final bool isLast;
@@ -141,19 +155,12 @@ class _HistoryTimelineItem extends StatelessWidget {
         Column(
           children: [
             Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                color: Color(0xFF2D6A4F),
-                shape: BoxShape.circle,
-              ),
+              width: 11,
+              height: 11,
+              decoration: const BoxDecoration(color: Color(0xFF2D6A4F), shape: BoxShape.circle),
             ),
             if (!isLast)
-              Container(
-                width: 2,
-                height: 42,
-                color: Colors.green.withValues(alpha: 0.28),
-              ),
+              Container(width: 2, height: 48, color: const Color(0xFFAED7C3).withValues(alpha: 0.9)),
           ],
         ),
         const SizedBox(width: 12),
@@ -163,17 +170,14 @@ class _HistoryTimelineItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  event.title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                Text(event.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 const SizedBox(height: 2),
                 Text(
-                  '${event.timestamp.year}-${event.timestamp.month.toString().padLeft(2, '0')}-${event.timestamp.day.toString().padLeft(2, '0')} ${event.timestamp.hour.toString().padLeft(2, '0')}:${event.timestamp.minute.toString().padLeft(2, '0')}',
+                  '${_formatDateTime(event.timestamp)}${event.actor == null ? '' : ' • ${event.actor}'}',
                   style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
-                Text(event.description),
+                Text(event.description, style: TextStyle(color: Colors.grey.shade800)),
               ],
             ),
           ),
@@ -181,32 +185,9 @@ class _HistoryTimelineItem extends StatelessWidget {
       ],
     );
   }
-}
 
-class _DetailMetaRow extends StatelessWidget {
-  const _DetailMetaRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 74,
-            child: Text(
-              '$label:',
-              style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
-    );
-  }
+  String _formatDateTime(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 }
 
 class _PriorityChip extends StatelessWidget {
@@ -218,13 +199,37 @@ class _PriorityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: priority.color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(100),
-      ),
+      decoration: BoxDecoration(color: priority.softBackground, borderRadius: BorderRadius.circular(100)),
       child: Text(
         priority.label,
         style: TextStyle(color: priority.color, fontWeight: FontWeight.w700, fontSize: 12),
+      ),
+    );
+  }
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEEF6F1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: RichText(
+        text: TextSpan(
+          style: const TextStyle(color: Color(0xFF3F5B4D), fontSize: 11.5),
+          children: [
+            TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+            TextSpan(text: value),
+          ],
+        ),
       ),
     );
   }

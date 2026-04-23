@@ -12,6 +12,9 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  bool _showOpenNotifications = true;
+  bool _showOpenWorkOrders = true;
+
   final List<NotificationItem> _notifications = const [
     NotificationItem(
       id: 'NTF-2031',
@@ -22,16 +25,20 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Fuel reserves dropped under the 20% threshold.',
       icon: Icons.notifications_active_outlined,
       isOpen: true,
+      site: 'Tower B / Utility Plant',
+      assignedTo: 'Ops Queue',
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 21, 8, 30),
           title: 'Alert received',
           description: 'IoT monitor triggered low-fuel alarm.',
+          actor: 'System',
         ),
         HistoryEvent(
           timestamp: DateTime(2026, 4, 21, 8, 45),
           title: 'Supervisor notified',
           description: 'Operations supervisor acknowledged alert.',
+          actor: 'A. Patel',
         ),
       ],
     ),
@@ -44,16 +51,20 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Sensor reports vibration above baseline for 18 minutes.',
       icon: Icons.waves_outlined,
       isOpen: true,
+      site: 'Tower A / Level 1',
+      assignedTo: 'Maintenance West',
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 20, 9, 20),
           title: 'Warning created',
           description: 'Building sensor raised anomaly event.',
+          actor: 'System',
         ),
         HistoryEvent(
           timestamp: DateTime(2026, 4, 20, 10, 10),
           title: 'Technician dispatched',
           description: 'Field technician assigned for inspection.',
+          actor: 'Dispatch',
         ),
       ],
     ),
@@ -66,16 +77,20 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Intermittent outage resolved after network reboot.',
       icon: Icons.router_outlined,
       isOpen: false,
+      site: 'North Garage',
+      assignedTo: 'Network Team',
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 17, 12, 10),
           title: 'Issue detected',
           description: 'Gate node stopped reporting heartbeat packets.',
+          actor: 'System',
         ),
         HistoryEvent(
           timestamp: DateTime(2026, 4, 17, 13, 30),
           title: 'Issue resolved',
           description: 'Connectivity restored and service validated.',
+          actor: 'D. Wills',
         ),
       ],
     ),
@@ -91,16 +106,21 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Critical cooling asset is offline for Tower B.',
       icon: Icons.construction_outlined,
       isOpen: true,
+      site: 'Tower B / Roof',
+      requester: 'Facilities Control',
+      dueDate: DateTime(2026, 4, 24),
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 22, 7, 5),
           title: 'Work order created',
           description: 'Generated from incident escalation policy.',
+          actor: 'System',
         ),
         HistoryEvent(
           timestamp: DateTime(2026, 4, 22, 8, 0),
           title: 'Parts requested',
           description: 'Condenser fan assembly requested from stock.',
+          actor: 'M. Chen',
         ),
       ],
     ),
@@ -113,11 +133,15 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Minor leak detected near valve bank #3.',
       icon: Icons.plumbing_outlined,
       isOpen: true,
+      site: 'Basement / Fire Systems',
+      requester: 'Security Desk',
+      dueDate: DateTime(2026, 4, 25),
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 19, 11, 20),
           title: 'Inspection request added',
           description: 'Security team logged moisture near manifold.',
+          actor: 'E. Gomez',
         ),
       ],
     ),
@@ -130,11 +154,14 @@ class _DashboardPageState extends State<DashboardPage> {
       summary: 'Completed replacement of 8 defective fixtures.',
       icon: Icons.lightbulb_outline,
       isOpen: false,
+      site: 'Loading Dock',
+      requester: 'Logistics Lead',
       history: [
         HistoryEvent(
           timestamp: DateTime(2026, 4, 14, 15, 0),
           title: 'Task closed',
           description: 'Site manager approved completion report.',
+          actor: 'J. Reyes',
         ),
       ],
     ),
@@ -142,60 +169,112 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final notificationOpenCount = _notifications.where((n) => n.isOpen).length;
+    final workOrderOpenCount = _workOrders.where((w) => w.isOpen).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        foregroundColor: theme.colorScheme.onSurface,
-        title: const Text('Operations Dashboard'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-        children: [
-          _DashboardModule<NotificationItem>(
-            title: 'Notifications',
-            subtitle: 'System and field updates',
-            icon: Icons.notifications_none,
-            openItems: _notifications.where((item) => item.isOpen).toList(),
-            closedItems: _notifications.where((item) => !item.isOpen).toList(),
-            itemBuilder: (item) => _EnterpriseCard(
-              heroTag: 'notification-${item.id}',
-              icon: item.icon,
-              title: item.title,
-              id: item.id,
-              status: item.status,
-              createdAt: item.createdAt,
-              priority: item.priority,
-              summary: item.summary,
-              onTap: () => _openWithTransition(
-                context,
-                NotificationDetailPage(notification: item),
+      backgroundColor: const Color(0xFFF3F6FB),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 160,
+            pinned: true,
+            backgroundColor: const Color(0xFF1B2A41),
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 16),
+              title: const Text('Operations Dashboard'),
+              background: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF1B2A41), Color(0xFF324A6D)],
+                  ),
+                ),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 56),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _KpiBadge(
+                            label: 'Open Notifications',
+                            value: '$notificationOpenCount',
+                            icon: Icons.notifications_none,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _KpiBadge(
+                            label: 'Open Work Orders',
+                            value: '$workOrderOpenCount',
+                            icon: Icons.assignment_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          _DashboardModule<WorkOrderItem>(
-            title: 'Work Orders',
-            subtitle: 'Maintenance execution queue',
-            icon: Icons.assignment_outlined,
-            openItems: _workOrders.where((item) => item.isOpen).toList(),
-            closedItems: _workOrders.where((item) => !item.isOpen).toList(),
-            itemBuilder: (item) => _EnterpriseCard(
-              heroTag: 'workorder-${item.id}',
-              icon: item.icon,
-              title: item.title,
-              id: item.id,
-              status: item.status,
-              createdAt: item.createdAt,
-              priority: item.priority,
-              summary: item.summary,
-              onTap: () => _openWithTransition(
-                context,
-                WorkOrderDetailPage(workOrder: item),
-              ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            sliver: SliverList.list(
+              children: [
+                _AdvancedModule(
+                  title: 'Notifications',
+                  subtitle: 'Realtime events and exception alerts',
+                  icon: Icons.campaign_outlined,
+                  showOpen: _showOpenNotifications,
+                  onSegmentChanged: (open) => setState(() => _showOpenNotifications = open),
+                  items: _notifications,
+                  itemBuilder: (notification) => _AdvancedCard(
+                    heroTag: 'notification-${notification.id}',
+                    icon: notification.icon,
+                    title: notification.title,
+                    summary: notification.summary,
+                    status: notification.status,
+                    priority: notification.priority,
+                    metadata: [
+                      'ID ${notification.id}',
+                      notification.site,
+                      _formatDate(notification.createdAt),
+                    ],
+                    onTap: () => _pushWithAnimation(
+                      context,
+                      NotificationDetailPage(notification: notification),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _AdvancedModule(
+                  title: 'Work Orders',
+                  subtitle: 'Execution-ready maintenance tasks',
+                  icon: Icons.build_circle_outlined,
+                  showOpen: _showOpenWorkOrders,
+                  onSegmentChanged: (open) => setState(() => _showOpenWorkOrders = open),
+                  items: _workOrders,
+                  itemBuilder: (order) => _AdvancedCard(
+                    heroTag: 'workorder-${order.id}',
+                    icon: order.icon,
+                    title: order.title,
+                    summary: order.summary,
+                    status: order.status,
+                    priority: order.priority,
+                    metadata: [
+                      'ID ${order.id}',
+                      order.site,
+                      if (order.dueDate != null) 'Due ${_formatDate(order.dueDate!)}',
+                    ],
+                    onTap: () => _pushWithAnimation(
+                      context,
+                      WorkOrderDetailPage(workOrder: order),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -203,171 +282,166 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  void _openWithTransition(BuildContext context, Widget page) {
+  static String _formatDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  void _pushWithAnimation(BuildContext context, Widget page) {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 320),
+        transitionDuration: const Duration(milliseconds: 380),
         reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (_, animation, __) => FadeTransition(
-          opacity: animation,
-          child: page,
-        ),
+        pageBuilder: (_, animation, __) => FadeTransition(opacity: animation, child: page),
         transitionsBuilder: (_, animation, __, child) {
-          final offsetAnimation = Tween<Offset>(
-            begin: const Offset(0, 0.03),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-
-          return SlideTransition(position: offsetAnimation, child: child);
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.0, 0.045),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+            child: child,
+          );
         },
       ),
     );
   }
 }
 
-class _DashboardModule<T> extends StatelessWidget {
-  const _DashboardModule({
+class _AdvancedModule<T> extends StatelessWidget {
+  const _AdvancedModule({
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.openItems,
-    required this.closedItems,
+    required this.showOpen,
+    required this.onSegmentChanged,
+    required this.items,
     required this.itemBuilder,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
-  final List<T> openItems;
-  final List<T> closedItems;
-  final Widget Function(T item) itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.blueGrey.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, size: 20, color: Colors.blueGrey.shade700),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        _SegmentedSection<T>(label: 'Open', items: openItems, itemBuilder: itemBuilder),
-        const SizedBox(height: 14),
-        _SegmentedSection<T>(
-          label: 'Closed',
-          items: closedItems,
-          itemBuilder: itemBuilder,
-          emptyMessage: 'No closed items.',
-        ),
-      ],
-    );
-  }
-}
-
-class _SegmentedSection<T> extends StatelessWidget {
-  const _SegmentedSection({
-    required this.label,
-    required this.items,
-    required this.itemBuilder,
-    this.emptyMessage = 'No items found.',
-  });
-
-  final String label;
+  final bool showOpen;
+  final ValueChanged<bool> onSegmentChanged;
   final List<T> items;
-  final Widget Function(T item) itemBuilder;
-  final String emptyMessage;
+  final Widget Function(T) itemBuilder;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey.shade700,
-            fontWeight: FontWeight.w600,
+    final filtered = items.where((item) {
+      final open = switch (item) {
+        NotificationItem notification => notification.isOpen,
+        WorkOrderItem workOrder => workOrder.isOpen,
+        _ => true,
+      };
+      return showOpen == open;
+    }).toList();
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 24,
+            spreadRadius: -8,
+            offset: const Offset(0, 12),
           ),
-        ),
-        const SizedBox(height: 8),
-        if (items.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Text(emptyMessage),
-          )
-        else
-          ...items.map(itemBuilder),
-      ],
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF4C6A93).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 19, color: const Color(0xFF314A69)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                  ],
+                ),
+              ),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                segments: const [
+                  ButtonSegment(value: true, label: Text('Open')),
+                  ButtonSegment(value: false, label: Text('Closed')),
+                ],
+                selected: {showOpen},
+                onSelectionChanged: (selected) => onSegmentChanged(selected.first),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            child: filtered.isEmpty
+                ? Container(
+                    key: ValueKey('empty-$title-$showOpen'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFD),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      showOpen ? 'No open items in $title.' : 'No closed items in $title.',
+                      style: TextStyle(color: Colors.grey.shade700),
+                    ),
+                  )
+                : Column(
+                    key: ValueKey('list-$title-$showOpen'),
+                    children: filtered.map(itemBuilder).toList(),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _EnterpriseCard extends StatefulWidget {
-  const _EnterpriseCard({
+class _AdvancedCard extends StatefulWidget {
+  const _AdvancedCard({
     required this.heroTag,
     required this.icon,
     required this.title,
-    required this.id,
-    required this.status,
-    required this.createdAt,
-    required this.priority,
     required this.summary,
+    required this.status,
+    required this.priority,
+    required this.metadata,
     required this.onTap,
   });
 
   final String heroTag;
   final IconData icon;
   final String title;
-  final String id;
-  final String status;
-  final DateTime createdAt;
-  final PriorityLevel priority;
   final String summary;
+  final String status;
+  final PriorityLevel priority;
+  final List<String> metadata;
   final VoidCallback onTap;
 
   @override
-  State<_EnterpriseCard> createState() => _EnterpriseCardState();
+  State<_AdvancedCard> createState() => _AdvancedCardState();
 }
 
-class _EnterpriseCardState extends State<_EnterpriseCard> {
+class _AdvancedCardState extends State<_AdvancedCard> {
   bool _pressed = false;
 
   @override
@@ -375,20 +449,17 @@ class _EnterpriseCardState extends State<_EnterpriseCard> {
     return Hero(
       tag: widget.heroTag,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
+        transform: Matrix4.identity()..scale(_pressed ? 0.985 : 1),
         margin: const EdgeInsets.only(bottom: 10),
-        transform: Matrix4.identity()..scale(_pressed ? 0.98 : 1.0),
         decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              blurRadius: _pressed ? 10 : 18,
-              spreadRadius: -4,
-              color: Colors.black.withValues(alpha: 0.10),
-              offset: const Offset(0, 8),
-            ),
-          ],
+          border: Border.all(color: const Color(0xFFDBE3F0)),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFFFF), Color(0xFFFDFEFF)],
+          ),
         ),
         child: Material(
           color: Colors.transparent,
@@ -403,37 +474,54 @@ class _EnterpriseCardState extends State<_EnterpriseCard> {
                 children: [
                   Row(
                     children: [
-                      Icon(widget.icon, color: Colors.blueGrey.shade700),
+                      Icon(widget.icon, size: 21, color: const Color(0xFF3B516F)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           widget.title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
                       ),
                       _PriorityChip(priority: widget.priority),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  Text(widget.summary, style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
                   const SizedBox(height: 10),
-                  Text(
-                    widget.summary,
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-                  ),
-                  const SizedBox(height: 12),
                   Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: widget.metadata
+                        .map(
+                          (meta) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF2F5FA),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              meta,
+                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF4B5B71)),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      _MetaText(label: 'ID', value: widget.id),
-                      _MetaText(
-                        label: 'Date',
-                        value:
-                            '${widget.createdAt.year}-${widget.createdAt.month.toString().padLeft(2, '0')}-${widget.createdAt.day.toString().padLeft(2, '0')}',
+                      Icon(Icons.info_outline, size: 14, color: Colors.grey.shade600),
+                      const SizedBox(width: 6),
+                      Text(
+                        widget.status,
+                        style: TextStyle(
+                          color: Colors.grey.shade800,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      _MetaText(label: 'Status', value: widget.status),
+                      const Spacer(),
+                      const Icon(Icons.chevron_right, size: 18, color: Color(0xFF7389A8)),
                     ],
                   ),
                 ],
@@ -446,26 +534,6 @@ class _EnterpriseCardState extends State<_EnterpriseCard> {
   }
 }
 
-class _MetaText extends StatelessWidget {
-  const _MetaText({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return RichText(
-      text: TextSpan(
-        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-        children: [
-          TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w600)),
-          TextSpan(text: value),
-        ],
-      ),
-    );
-  }
-}
-
 class _PriorityChip extends StatelessWidget {
   const _PriorityChip({required this.priority});
 
@@ -473,16 +541,59 @@ class _PriorityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = priority.color;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
+        color: priority.softBackground,
         borderRadius: BorderRadius.circular(99),
-        color: color.withValues(alpha: 0.14),
       ),
       child: Text(
         priority.label,
-        style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12),
+        style: TextStyle(
+          color: priority.color,
+          fontWeight: FontWeight.w700,
+          fontSize: 11.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _KpiBadge extends StatelessWidget {
+  const _KpiBadge({required this.label, required this.value, required this.icon});
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
